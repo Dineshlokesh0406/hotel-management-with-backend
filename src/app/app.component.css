@@ -1,0 +1,76 @@
+.app-shell {
+  min-height: 100vh;
+}
+
+.topbar {
+  align-items: center;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+
+.brand h1,
+.brand p {
+  margin: 0;
+}
+
+.brand h1 {
+  color: #f8fafc;
+  font-size: 1.2rem;
+}
+
+.brand p {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.brand-mark {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  border-radius: 16px;
+  color: #0f172a;
+  display: grid;
+  font-size: 1.2rem;
+  font-weight: 800;
+  height: 48px;
+  place-items: center;
+  width: 48px;
+}
+
+.topnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.topnav a {
+  border-radius: 999px;
+  color: #cbd5e1;
+  padding: 0.55rem 0.9rem;
+  text-decoration: none;
+}
+
+.topnav a.active,
+.topnav a:hover {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f8fafc;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 1rem;
+  }
+}

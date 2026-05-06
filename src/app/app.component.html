@@ -1,0 +1,24 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">HM</span>
+      <div>
+        <h1>Hotel Management System</h1>
+        <p>Angular frontend with mock flows for customer, admin, and staff.</p>
+      </div>
+    </div>
+
+    <nav class="topnav">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+      <a routerLink="/register" routerLinkActive="active">Register</a>
+      <a routerLink="/login" routerLinkActive="active">Login</a>
+      <a routerLink="/customer" routerLinkActive="active">Customer</a>
+      <a routerLink="/admin" routerLinkActive="active">Admin</a>
+      <a routerLink="/staff" routerLinkActive="active">Staff</a>
+    </nav>
+  </header>
+
+  <main class="page-shell">
+    <router-outlet />
+  </main>
+</div>

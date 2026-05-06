@@ -1,0 +1,114 @@
+.portal-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tabs button {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+  color: #cbd5e1;
+  padding: 0.8rem 1rem;
+}
+
+.tabs button.active {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #f8fafc;
+}
+
+.dashboard-grid,
+.complaint-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.complaint-grid {
+  grid-template-columns: 1.1fr 0.9fr;
+}
+
+.stat-card strong {
+  color: #f8fafc;
+  display: block;
+  font-size: 2.2rem;
+  margin-top: 0.5rem;
+}
+
+.stat-label {
+  color: #94a3b8;
+}
+
+.filters,
+.booking-columns,
+.summary-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 1.5rem;
+}
+
+.room-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 1.5rem;
+}
+
+.room-card,
+.list-card,
+.detail-box,
+.edit-box {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 20px;
+  padding: 1rem;
+}
+
+.room-banner {
+  color: #f59e0b;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.booking-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.summary-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 1rem;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .room-grid,
+  .dashboard-grid,
+  .complaint-grid,
+  .filters,
+  .booking-columns,
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}

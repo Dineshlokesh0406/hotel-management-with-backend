@@ -1,0 +1,456 @@
+<section class="panel portal-header">
+  <div>
+    <h2>Customer Dashboard</h2>
+    <p class="muted">Welcome, {{ currentUser()?.name }}. This customer portal combines the workbook stories into one frontend workspace while we stay on mock data.</p>
+  </div>
+  <button class="button-secondary" type="button" (click)="logout()">Logout</button>
+</section>
+
+<section class="panel tabs">
+  <button type="button" [class.active]="activeSection === 'dashboard'" (click)="setSection('dashboard')">Home</button>
+  <button type="button" [class.active]="activeSection === 'search'" (click)="setSection('search')">Search Room Availability</button>
+  <button type="button" [class.active]="activeSection === 'bookings'" (click)="setSection('bookings')">My Bookings</button>
+  <button type="button" [class.active]="activeSection === 'complaints'" (click)="setSection('complaints')">Register Complaint</button>
+  <button type="button" [class.active]="activeSection === 'profile'" (click)="setSection('profile')">Profile</button>
+</section>
+
+@if (activeSection === 'dashboard') {
+  <section class="dashboard-grid">
+    <article class="panel stat-card">
+      <span class="stat-label">Upcoming Bookings</span>
+      <strong>{{ upcomingBookings.length }}</strong>
+    </article>
+    <article class="panel stat-card">
+      <span class="stat-label">Past or Canceled</span>
+      <strong>{{ pastBookings.length }}</strong>
+    </article>
+    <article class="panel stat-card">
+      <span class="stat-label">Complaints Raised</span>
+      <strong>{{ allComplaints().length }}</strong>
+    </article>
+  </section>
+}
+
+@if (activeSection === 'search') {
+  <section class="panel">
+    <h3>Search Room Availability</h3>
+    <form [formGroup]="searchForm" (ngSubmit)="searchRooms()" class="form-grid">
+      <label>
+        Check-in Date
+        <input type="date" formControlName="checkIn" />
+        @if (searchForm.controls.checkIn.touched && searchForm.controls.checkIn.invalid) {
+          <span class="error-text">Check-in date cannot be in the past.</span>
+        }
+      </label>
+
+      <label>
+        Check-out Date
+        <input type="date" formControlName="checkOut" />
+        @if (searchForm.controls.checkOut.touched && searchForm.controls.checkOut.invalid) {
+          <span class="error-text">
+            {{ searchForm.controls.checkOut.errors?.['maxStayDuration'] ? 'Stay duration cannot exceed 14 days.' : 'Check-out date must be after the check-in date.' }}
+          </span>
+        }
+      </label>
+
+      <label>
+        Number of Adults
+        <input type="number" formControlName="adults" min="1" max="10" />
+        @if (searchForm.controls.adults.touched && searchForm.controls.adults.invalid) {
+          <span class="error-text">At least one adult must be selected.</span>
+        }
+      </label>
+
+      <label>
+        Number of Children
+        <input type="number" formControlName="children" min="0" max="5" />
+        @if (searchForm.controls.children.touched && searchForm.controls.children.invalid) {
+          <span class="error-text">Number of children cannot be negative.</span>
+        }
+      </label>
+
+      <label class="full-span">
+        Room Type
+        <select formControlName="roomType">
+          <option value="">Select room type</option>
+          @for (roomType of hotel.roomTypes; track roomType) {
+            <option [value]="roomType">{{ roomType }}</option>
+          }
+        </select>
+        @if (searchForm.controls.roomType.touched && searchForm.controls.roomType.invalid) {
+          <span class="error-text">Please select a room type.</span>
+        }
+      </label>
+
+      <div class="form-actions full-span">
+        <button class="button-primary" type="submit" [disabled]="searchForm.invalid">Search</button>
+      </div>
+    </form>
+
+    @if (searchPerformed) {
+      <div class="filters">
+        <select [(ngModel)]="sortMode" [ngModelOptions]="{ standalone: true }">
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+          <option value="availability">Availability First</option>
+        </select>
+
+        <select [(ngModel)]="priceFilter" [ngModelOptions]="{ standalone: true }">
+          <option value="all">All prices</option>
+          <option value="lt5000">Below Rs 5000</option>
+          <option value="gte5000">Rs 5000 and above</option>
+        </select>
+
+        <select [(ngModel)]="amenityFilter" [ngModelOptions]="{ standalone: true }">
+          <option value="">All amenities</option>
+          @for (amenity of hotel.amenities; track amenity) {
+            <option [value]="amenity">{{ amenity }}</option>
+          }
+        </select>
+
+        <select [(ngModel)]="sizeFilter" [ngModelOptions]="{ standalone: true }">
+          <option value="all">All sizes</option>
+          <option value="compact">Below 400 sq ft</option>
+          <option value="large">400 sq ft and above</option>
+        </select>
+      </div>
+
+      @if (filteredResults.length) {
+        <div class="room-grid">
+          @for (room of filteredResults; track room.id) {
+            <article class="room-card">
+              <div class="room-banner">{{ room.roomType }}</div>
+              <h4>Room {{ room.roomNumber }}</h4>
+              <p>{{ room.description }}</p>
+              <p><strong>Price per night:</strong> Rs {{ room.price }}</p>
+              <p><strong>Occupancy:</strong> {{ room.maxAdults }} adults, {{ room.maxChildren }} children</p>
+              <p><strong>Amenities:</strong> {{ room.amenities.join(', ') }}</p>
+              <p><strong>Size:</strong> {{ room.size }} sq ft</p>
+              <p><strong>Status:</strong> {{ room.available ? 'Available' : 'Fully booked' }}</p>
+              <button class="button-primary" type="button" [disabled]="!room.available" (click)="startBooking(room)">Book Now</button>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="status-note">No rooms available for the selected dates. Please try different dates.</p>
+      }
+    }
+  </section>
+
+  @if (selectedRoom) {
+    <section class="panel booking-panel">
+      <h3>Booking Confirmation</h3>
+      <div class="summary-grid">
+        <p><strong>Room Type:</strong> {{ selectedRoom.roomType }}</p>
+        <p><strong>Price per Night:</strong> Rs {{ selectedRoom.price }}</p>
+        <p><strong>Check-in:</strong> {{ searchForm.controls.checkIn.value }}</p>
+        <p><strong>Check-out:</strong> {{ searchForm.controls.checkOut.value }}</p>
+        <p><strong>Total Nights:</strong> {{ nightsForSelectedRoom() }}</p>
+        <p><strong>Guests:</strong> {{ searchForm.controls.adults.value }} adults, {{ searchForm.controls.children.value }} children</p>
+        <p><strong>Total Cost:</strong> Rs {{ totalForSelectedRoom() }}</p>
+        <p><strong>Contact:</strong> {{ currentUser()?.email }} | {{ currentUser()?.countryCode }} {{ currentUser()?.mobile }}</p>
+      </div>
+
+      <form [formGroup]="bookingForm" class="form-grid">
+        <label class="full-span">
+          Special Requests
+          <textarea rows="2" formControlName="specialRequests" placeholder="Extra bed, late check-in, etc."></textarea>
+        </label>
+
+        <label class="full-span">
+          Payment Method
+          <select formControlName="paymentMethod">
+            <option value="">Select payment method</option>
+            @for (paymentMethod of hotel.paymentMethods; track paymentMethod) {
+              <option [value]="paymentMethod">{{ paymentMethod }}</option>
+            }
+          </select>
+          @if (bookingForm.controls.paymentMethod.touched && bookingForm.controls.paymentMethod.invalid) {
+            <span class="error-text">Customers must select a payment method before proceeding.</span>
+          }
+        </label>
+      </form>
+
+      <form [formGroup]="paymentForm" class="form-grid" (ngSubmit)="submitPayment()">
+        <label>
+          Cardholder Name
+          <input type="text" formControlName="cardholderName" />
+          @if (paymentForm.controls.cardholderName.touched && paymentForm.controls.cardholderName.invalid) {
+            <span class="error-text">Cardholder Name must be alphabetic with 3 to 50 characters.</span>
+          }
+        </label>
+
+        <label>
+          Card Number
+          <input type="text" formControlName="cardNumber" (input)="normalizeDigits('cardNumber', 16)" />
+          @if (paymentForm.controls.cardNumber.touched && paymentForm.controls.cardNumber.invalid) {
+            <span class="error-text">Invalid card number.</span>
+          }
+        </label>
+
+        <label>
+          Expiry Date (MM/YY)
+          <input type="text" formControlName="expiryDate" placeholder="MM/YY" (input)="normalizeExpiry()" />
+          @if (paymentForm.controls.expiryDate.touched && paymentForm.controls.expiryDate.invalid) {
+            <span class="error-text">Card expiry date must be in the future.</span>
+          }
+        </label>
+
+        <label>
+          CVV
+          <input type="password" formControlName="cvv" (input)="normalizeDigits('cvv', 3)" />
+          @if (paymentForm.controls.cvv.touched && paymentForm.controls.cvv.invalid) {
+            <span class="error-text">Invalid CVV. Please check again.</span>
+          }
+        </label>
+
+        <label class="full-span" [formGroup]="amountForm">
+          Amount
+          <input type="number" formControlName="amount" readonly />
+          @if (amountForm.controls.amount.touched && amountForm.controls.amount.invalid) {
+            <span class="error-text">Amount must be greater than zero.</span>
+          }
+        </label>
+
+        <label class="full-span">
+          Billing Address
+          <textarea rows="2" formControlName="billingAddress"></textarea>
+        </label>
+
+        <div class="form-actions full-span">
+          <button class="button-primary" type="submit">Pay Now</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (bookingMessage) {
+    <p class="status-note">{{ bookingMessage }}</p>
+  }
+}
+
+@if (activeSection === 'bookings') {
+  <section class="panel">
+    <h3>Booking History</h3>
+    <div class="booking-columns">
+      <div>
+        <h4>Upcoming Bookings</h4>
+        @if (upcomingBookings.length) {
+          @for (booking of upcomingBookings; track booking.bookingId) {
+            <article class="list-card">
+              <p><strong>{{ booking.bookingId }}</strong> | {{ booking.roomType }} | {{ booking.checkIn }} to {{ booking.checkOut }}</p>
+              <p>Status: {{ booking.status }} | Payment: {{ booking.paymentStatus }} | Amount: Rs {{ booking.amount }}</p>
+              <div class="inline-actions">
+                <button class="button-secondary" type="button" (click)="startModify(booking)">Modify Booking</button>
+                <button class="button-secondary" type="button" (click)="cancelBooking(booking)">Cancel Booking</button>
+              </div>
+            </article>
+          }
+        } @else {
+          <p class="muted">No bookings found. Start your journey by booking a room!</p>
+        }
+      </div>
+
+      <div>
+        <h4>Past Bookings</h4>
+        @if (pastBookings.length) {
+          @for (booking of pastBookings; track booking.bookingId) {
+            <article class="list-card">
+              <p><strong>{{ booking.bookingId }}</strong> | {{ booking.roomType }} | {{ booking.checkIn }} to {{ booking.checkOut }}</p>
+              <p>Status: {{ booking.status }} | Payment: {{ booking.paymentStatus }} | Amount: Rs {{ booking.amount }}</p>
+            </article>
+          }
+        } @else {
+          <p class="muted">No past bookings yet.</p>
+        }
+      </div>
+    </div>
+
+    @if (editingBookingId) {
+      <div class="edit-box">
+        <h4>Modify Booking</h4>
+        <form [formGroup]="modifyForm" (ngSubmit)="saveModification()" class="form-grid">
+          <label>
+            Check-in Date
+            <input type="date" formControlName="checkIn" />
+          </label>
+          <label>
+            Check-out Date
+            <input type="date" formControlName="checkOut" />
+            @if (modifyForm.controls.checkOut.touched && modifyForm.controls.checkOut.invalid) {
+              <span class="error-text">
+                {{ modifyForm.controls.checkOut.errors?.['maxStayDuration'] ? 'Stay duration cannot exceed 14 days.' : 'Check-out date must be after the check-in date.' }}
+              </span>
+            }
+          </label>
+          <label>
+            Adults
+            <input type="number" formControlName="adults" min="1" max="10" />
+          </label>
+          <label>
+            Children
+            <input type="number" formControlName="children" min="0" max="5" />
+          </label>
+          <label class="full-span">
+            Room Type
+            <select formControlName="roomType">
+              @for (roomType of hotel.roomTypes; track roomType) {
+                <option [value]="roomType">{{ roomType }}</option>
+              }
+            </select>
+          </label>
+          <div class="form-actions full-span">
+            <button class="button-primary" type="submit">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    }
+  </section>
+}
+
+@if (activeSection === 'complaints') {
+  <section class="complaint-grid">
+    <div class="panel">
+      <h3>Register Complaint</h3>
+      <form [formGroup]="complaintForm" (ngSubmit)="submitComplaint()" class="form-grid">
+        <label>
+          Complaint Category
+          <select formControlName="category">
+            <option value="">Select category</option>
+            <option value="Room Issue">Room Issue</option>
+            <option value="Service Issue">Service Issue</option>
+            <option value="Billing Issue">Billing Issue</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+
+        <label>
+          Booking ID
+          <input type="text" formControlName="bookingId" placeholder="Optional booking ID" />
+        </label>
+
+        <label class="full-span">
+          Complaint Title
+          <input type="text" formControlName="title" />
+          @if (complaintForm.controls.title.touched && complaintForm.controls.title.invalid) {
+            <span class="error-text">Please provide more details to help us resolve your issue.</span>
+          }
+        </label>
+
+        <label class="full-span">
+          Complaint Description
+          <textarea rows="4" formControlName="description"></textarea>
+          @if (complaintForm.controls.description.touched && complaintForm.controls.description.invalid) {
+            <span class="error-text">Please provide more details to help us resolve your issue.</span>
+          }
+        </label>
+
+        <label class="full-span">
+          Contact Preference
+          <select formControlName="contactPreference">
+            <option value="Email">Email</option>
+            <option value="Call">Call</option>
+          </select>
+        </label>
+
+        <div class="form-actions full-span">
+          <button class="button-primary" type="submit" [disabled]="complaintForm.invalid">Submit Complaint</button>
+        </div>
+      </form>
+
+      @if (complaintMessage) {
+        <p class="status-note">{{ complaintMessage }}</p>
+      }
+    </div>
+
+    <div class="panel">
+      <h3>View Complaints</h3>
+      @if (allComplaints().length) {
+        @for (complaint of allComplaints(); track complaint.complaintId) {
+          <article class="list-card clickable" (click)="openComplaint(complaint)">
+            <p><strong>{{ complaint.complaintId }}</strong> | {{ complaint.category }}</p>
+            <p>{{ complaint.title }}</p>
+            <p>Status: {{ complaint.status }} | Expected resolution: {{ complaint.expectedResolution }}</p>
+          </article>
+        }
+      } @else {
+        <p class="muted">You have not registered any complaints.</p>
+      }
+
+      @if (selectedComplaint) {
+        <div class="detail-box">
+          <h4>{{ selectedComplaint.title }}</h4>
+          <p>{{ selectedComplaint.description }}</p>
+          <p><strong>Status:</strong> {{ selectedComplaint.status }}</p>
+          <p><strong>Response:</strong> {{ selectedComplaint.response || 'No response yet.' }}</p>
+          <p><strong>Resolution Notes:</strong> {{ selectedComplaint.resolutionNotes || 'Pending.' }}</p>
+          @if (selectedComplaint.status === 'Resolved') {
+            <div class="inline-actions">
+              <button class="button-primary" type="button" (click)="updateComplaintStatus('Closed')">Confirm Resolution</button>
+              <button class="button-secondary" type="button" (click)="updateComplaintStatus('Open')">Reopen Complaint</button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (activeSection === 'profile') {
+  <section class="panel">
+    <h3>My Profile</h3>
+    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="form-grid">
+      <label>
+        User ID
+        <input type="text" formControlName="userId" />
+      </label>
+
+      <label>
+        Full Name
+        <input type="text" formControlName="name" />
+        @if (profileForm.controls.name.touched && profileForm.controls.name.invalid) {
+          <span class="error-text">Full Name is mandatory and should not contain numbers or special characters.</span>
+        }
+      </label>
+
+      <label>
+        Email
+        <input type="email" formControlName="email" />
+        @if (profileForm.controls.email.touched && profileForm.controls.email.invalid) {
+          <span class="error-text">Please enter a valid email address.</span>
+        }
+      </label>
+
+      <div class="split-field">
+        <label>
+          Country Code
+          <select formControlName="countryCode">
+            @for (code of hotel.countryCodes; track code) {
+              <option [value]="code">{{ code }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Phone Number
+          <input type="text" formControlName="mobile" />
+          @if (profileForm.controls.mobile.touched && profileForm.controls.mobile.invalid) {
+            <span class="error-text">Please enter a valid Indian phone number starting with 6 to 9.</span>
+          }
+        </label>
+      </div>
+
+      <label class="full-span">
+        Address
+        <textarea rows="3" formControlName="address"></textarea>
+      </label>
+
+      <div class="form-actions full-span">
+        <button class="button-primary" type="submit">Save Changes</button>
+      </div>
+    </form>
+
+    @if (profileMessage) {
+      <p class="status-note">{{ profileMessage }}</p>
+    }
+  </section>
+}

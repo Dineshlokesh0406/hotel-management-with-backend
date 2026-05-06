@@ -1,0 +1,37 @@
+<section class="panel auth-panel">
+  <div>
+    <h2>Login</h2>
+    <p class="muted">Customer, admin, and staff users can log in here. The mock service locks an account after 3 failed attempts.</p>
+
+    <form [formGroup]="loginForm" (ngSubmit)="submit()" class="form-grid compact-form">
+      <label class="full-span">
+        Username
+        <input type="text" formControlName="username" placeholder="Enter username" />
+      </label>
+
+      <label class="full-span">
+        Password
+        <input type="password" formControlName="password" placeholder="Enter password" />
+      </label>
+
+      <div class="form-actions full-span">
+        <button class="button-primary" type="submit">Login</button>
+        <a class="text-link" routerLink="/register">Register Now</a>
+      </div>
+    </form>
+
+    @if (loginMessage) {
+      <p class="status-note">{{ loginMessage }}</p>
+    }
+  </div>
+
+  <aside class="auth-side">
+    <h3>Forgot Password?</h3>
+    <p>This frontend currently shows the login flow only. We can add the reset-password page in the next step if you want it before backend work.</p>
+    <ul>
+      <li>Customer: aarav / Cust&#64;123</li>
+      <li>Admin: admin / Admin&#64;123</li>
+      <li>Staff: staff / Staff&#64;123</li>
+    </ul>
+  </aside>
+</section>
