@@ -4,6 +4,8 @@ import com.hm.backend.dto.ApiResponse;
 import com.hm.backend.dto.BookingDtos.BookingCreateRequest;
 import com.hm.backend.dto.BookingDtos.BookingResponse;
 import com.hm.backend.dto.BookingDtos.BookingUpdateRequest;
+import com.hm.backend.dto.CatalogDtos.CityOption;
+import com.hm.backend.dto.CatalogDtos.HotelOption;
 import com.hm.backend.dto.ComplaintDtos.ComplaintCreateRequest;
 import com.hm.backend.dto.ComplaintDtos.ComplaintResponse;
 import com.hm.backend.dto.ComplaintDtos.ComplaintUpdateRequest;
@@ -34,6 +36,24 @@ public class CustomerController {
     @PutMapping("/profile/{userCode}")
     public ApiResponse updateProfile(@PathVariable String userCode, @RequestBody ProfileUpdateRequest request) {
         return customerService.updateProfile(userCode, request);
+    }
+
+    @GetMapping("/cities")
+    public List<CityOption> cities() {
+        return customerService.cities();
+    }
+
+    @GetMapping("/hotels/{cityCode}")
+    public List<HotelOption> hotels(@PathVariable String cityCode) {
+        return customerService.hotels(cityCode);
+    }
+
+    @GetMapping("/rooms/availability")
+    public List<RoomResponse> browseRooms(
+        @RequestParam(required = false) String checkInDate,
+        @RequestParam(required = false) String checkOutDate
+    ) {
+        return customerService.browseRooms(checkInDate, checkOutDate);
     }
 
     @PostMapping("/rooms/search")

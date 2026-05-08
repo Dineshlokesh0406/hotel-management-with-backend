@@ -56,11 +56,16 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        String selectedRole = ValidationUtils.requireTrimmed(request.role(), "Role").toUpperCase();
         String identifier = ValidationUtils.requireTrimmed(request.usernameOrEmail(), "Username or email").toLowerCase();
         String password = ValidationUtils.requireTrimmed(request.password(), "Password");
 
         UserRecord user = userRepository.findByUsernameOrEmail(identifier)
             .orElseThrow(() -> new ApiException("Invalid username or password."));
+
+        if (!selectedRole.equals(user.role())) {
+            throw new ApiException("Selected role does not match the user account.");
+        }
 
         if ("LOCKED".equalsIgnoreCase(user.accountStatus())) {
             throw new ApiException("Your account is locked. Please contact support.");

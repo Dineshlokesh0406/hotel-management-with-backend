@@ -38,6 +38,24 @@
       <h3>{{ selectedRoomId ? 'Edit Room' : 'Add Room' }}</h3>
       <form [formGroup]="roomForm" (ngSubmit)="saveRoom()" class="form-grid">
         <label>
+          City
+          <select formControlName="cityCode" (change)="onRoomCityChange()">
+            <option value="">Select city</option>
+            @for (city of cities; track city.cityCode) {
+              <option [value]="city.cityCode">{{ city.cityName }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Hotel
+          <select formControlName="hotelCode">
+            <option value="">Select hotel</option>
+            @for (hotelItem of roomHotels; track hotelItem.hotelCode) {
+              <option [value]="hotelItem.hotelCode">{{ hotelItem.hotelName }}</option>
+            }
+          </select>
+        </label>
+        <label>
           Room Number
           <input type="text" formControlName="roomNumber" placeholder="Auto-generated if blank" />
         </label>
@@ -104,6 +122,8 @@
         <table>
           <thead>
             <tr>
+              <th>City</th>
+              <th>Hotel</th>
               <th>Room No</th>
               <th>Type</th>
               <th>Price</th>
@@ -115,6 +135,8 @@
           <tbody>
             @for (room of rooms; track room.id) {
               <tr>
+                <td>{{ room.cityName }}</td>
+                <td>{{ room.hotelName }}</td>
                 <td>{{ room.roomNumber }}</td>
                 <td>{{ room.roomType }}</td>
                 <td>Rs {{ room.price }}</td>
@@ -150,6 +172,24 @@
         <label>
           Phone
           <input type="text" formControlName="contactPhone" />
+        </label>
+        <label>
+          City
+          <select formControlName="cityCode" (change)="onReservationCityChange()">
+            <option value="">Select city</option>
+            @for (city of cities; track city.cityCode) {
+              <option [value]="city.cityCode">{{ city.cityName }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Hotel
+          <select formControlName="hotelCode">
+            <option value="">Select hotel</option>
+            @for (hotelItem of reservationHotels; track hotelItem.hotelCode) {
+              <option [value]="hotelItem.hotelCode">{{ hotelItem.hotelName }}</option>
+            }
+          </select>
         </label>
         <label>
           Check-in
@@ -201,6 +241,7 @@
             <tr>
               <th>Reservation ID</th>
               <th>Customer</th>
+              <th>Hotel</th>
               <th>Room</th>
               <th>Dates</th>
               <th>Status</th>
@@ -213,6 +254,7 @@
               <tr>
                 <td>{{ reservation.bookingId }}</td>
                 <td>{{ reservation.customerName }}</td>
+                <td>{{ reservation.hotelName }}, {{ reservation.cityName }}</td>
                 <td>{{ reservation.roomNumber }}</td>
                 <td>{{ reservation.checkIn }} - {{ reservation.checkOut }}</td>
                 <td>{{ reservation.status }}</td>
@@ -364,13 +406,16 @@
               <td>{{ complaint.category }}</td>
               <td>{{ complaint.status }}</td>
               <td>
-                <input
-                  type="text"
-                  [ngModel]="selectedComplaintAssignee[complaint.complaintId] || ''"
+                <select
+                  [ngModel]="selectedComplaintAssignee[complaint.complaintId] || complaint.assignedTo || ''"
                   (ngModelChange)="selectedComplaintAssignee[complaint.complaintId] = $event"
                   [ngModelOptions]="{ standalone: true }"
-                  placeholder="Assigned staff"
-                />
+                >
+                  <option value="">Select staff</option>
+                  @for (staffUser of staffUsers; track staffUser.userId) {
+                    <option [value]="staffUser.userId">{{ staffUser.name }} ({{ staffUser.userId }})</option>
+                  }
+                </select>
               </td>
               <td>
                 <select #statusSelect>

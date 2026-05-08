@@ -5,6 +5,8 @@ import com.hm.backend.dto.BillDtos.BillCreateRequest;
 import com.hm.backend.dto.BillDtos.BillResponse;
 import com.hm.backend.dto.BookingDtos.BookingCreateRequest;
 import com.hm.backend.dto.BookingDtos.BookingResponse;
+import com.hm.backend.dto.CatalogDtos.CityOption;
+import com.hm.backend.dto.CatalogDtos.HotelOption;
 import com.hm.backend.dto.ComplaintDtos.ComplaintResponse;
 import com.hm.backend.dto.ComplaintDtos.ComplaintUpdateRequest;
 import com.hm.backend.dto.DashboardDtos.AdminDashboardResponse;
@@ -15,6 +17,7 @@ import com.hm.backend.dto.UserDtos.UserSummary;
 import com.hm.backend.exception.ApiException;
 import com.hm.backend.repository.BillRepository;
 import com.hm.backend.repository.BookingRepository;
+import com.hm.backend.repository.CatalogRepository;
 import com.hm.backend.repository.ComplaintRepository;
 import com.hm.backend.repository.RoomRepository;
 import com.hm.backend.repository.UserRepository;
@@ -28,15 +31,17 @@ import java.util.List;
 public class AdminService {
 
     private final UserRepository userRepository;
+    private final CatalogRepository catalogRepository;
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
     private final ComplaintRepository complaintRepository;
     private final BillRepository billRepository;
     private final CustomerService customerService;
 
-    public AdminService(UserRepository userRepository, RoomRepository roomRepository, BookingRepository bookingRepository,
+    public AdminService(UserRepository userRepository, CatalogRepository catalogRepository, RoomRepository roomRepository, BookingRepository bookingRepository,
                         ComplaintRepository complaintRepository, BillRepository billRepository, CustomerService customerService) {
         this.userRepository = userRepository;
+        this.catalogRepository = catalogRepository;
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
         this.complaintRepository = complaintRepository;
@@ -57,13 +62,23 @@ public class AdminService {
         return roomRepository.findAllRooms();
     }
 
+    public List<CityOption> cities() {
+        return catalogRepository.findCities();
+    }
+
+    public List<HotelOption> hotels(String cityCode) {
+        return catalogRepository.findHotelsByCity(ValidationUtils.requireTrimmed(cityCode, "City"));
+    }
+
     public ApiResponse saveRoom(RoomSaveRequest request) {
+        String hotelCode = ValidationUtils.requireTrimmed(request.hotelCode(), "Hotel");
         String roomNumber = request.roomNumber() == null ? "" : request.roomNumber().trim();
         String roomType = ValidationUtils.requireTrimmed(request.roomType(), "Room type");
         String bedType = ValidationUtils.requireTrimmed(request.bedType(), "Bed type");
         ValidationUtils.requirePositiveAmount(request.pricePerNight(), "Room price");
 
         RoomSaveRequest normalizedRequest = new RoomSaveRequest(
+            hotelCode,
             roomNumber,
             roomType,
             bedType,

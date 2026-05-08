@@ -8,6 +8,7 @@ C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\ApiResponse.
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\AuthDtos.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\BillDtos.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\BookingDtos.java
+C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\CatalogDtos.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\ComplaintDtos.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\DashboardDtos.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\dto\RoomDtos.java
@@ -17,6 +18,7 @@ C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\exception\ApiExc
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\HotelManagementBackendApplication.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\repository\BillRepository.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\repository\BookingRepository.java
+C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\repository\CatalogRepository.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\repository\ComplaintRepository.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\repository\RoomRepository.java
 C:\Users\Lenovo\Desktop\HM\backend\src\main\java\com\hm\backend\repository\UserRepository.java

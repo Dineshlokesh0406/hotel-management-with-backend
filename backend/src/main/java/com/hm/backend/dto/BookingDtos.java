@@ -32,8 +32,13 @@ public final class BookingDtos {
         String bookingCode,
         String customerCode,
         String customerName,
+        String cityCode,
+        String cityName,
+        String hotelCode,
+        String hotelName,
         String roomNumber,
         String roomType,
+        String bookedDate,
         String checkInDate,
         String checkOutDate,
         Integer adults,
@@ -41,7 +46,8 @@ public final class BookingDtos {
         String bookingStatus,
         String paymentStatus,
         BigDecimal totalAmount,
-        String specialRequests
+        String specialRequests,
+        String canceledDate
     ) {
     }
 }

@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MockHotelService } from '../../core/mock-hotel.service';
+import { UserRole } from '../../core/models';
 import { trimmedRequiredValidator } from '../../core/validators';
 
 @Component({
@@ -19,6 +20,7 @@ export class LoginComponent {
   loginMessage = '';
 
   readonly loginForm = this.fb.nonNullable.group({
+    role: ['customer' as UserRole, Validators.required],
     username: ['', [Validators.required, trimmedRequiredValidator()]],
     password: ['', [Validators.required, trimmedRequiredValidator()]]
   });
@@ -30,6 +32,7 @@ export class LoginComponent {
     }
 
     const result = await this.hotel.login(
+      this.loginForm.controls.role.value,
       this.loginForm.controls.username.value.trim(),
       this.loginForm.controls.password.value.trim()
     );

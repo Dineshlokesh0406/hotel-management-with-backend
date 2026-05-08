@@ -9,6 +9,8 @@ public final class RoomDtos {
     }
 
     public record RoomSearchRequest(
+        String cityCode,
+        String hotelCode,
         String checkInDate,
         String checkOutDate,
         Integer adults,
@@ -18,6 +20,10 @@ public final class RoomDtos {
     }
 
     public record RoomResponse(
+        String cityCode,
+        String cityName,
+        String hotelCode,
+        String hotelName,
         String roomNumber,
         String roomType,
         String bedType,
@@ -34,6 +40,7 @@ public final class RoomDtos {
     }
 
     public record RoomSaveRequest(
+        String hotelCode,
         String roomNumber,
         String roomType,
         String bedType,

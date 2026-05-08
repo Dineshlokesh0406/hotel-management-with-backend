@@ -1,5 +1,5 @@
 -- Hotel Management System
--- Schema creation script for MySQL 8+
+-- Final schema creation script for MySQL 8+
 -- Run this file first in MySQL Workbench
 
 DROP DATABASE IF EXISTS hm_pbl;
@@ -29,9 +29,35 @@ CREATE TABLE users (
     CONSTRAINT chk_users_phone CHECK (phone_number REGEXP '^[6-9][0-9]{7,9}$')
 );
 
+CREATE TABLE cities (
+    city_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    city_code VARCHAR(10) NOT NULL UNIQUE,
+    city_name VARCHAR(80) NOT NULL UNIQUE,
+    state_name VARCHAR(80) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE hotels (
+    hotel_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    hotel_code VARCHAR(20) NOT NULL UNIQUE,
+    city_id BIGINT NOT NULL,
+    hotel_name VARCHAR(120) NOT NULL,
+    address_line VARCHAR(255) NOT NULL,
+    contact_phone VARCHAR(15) NOT NULL,
+    contact_email VARCHAR(150) NOT NULL,
+    star_rating INT NOT NULL DEFAULT 4,
+    description_text VARCHAR(500) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_hotels_city
+        FOREIGN KEY (city_id) REFERENCES cities(city_id),
+    CONSTRAINT chk_hotels_rating CHECK (star_rating BETWEEN 1 AND 5)
+);
+
 CREATE TABLE rooms (
     room_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    room_number VARCHAR(10) NOT NULL UNIQUE,
+    hotel_id BIGINT NOT NULL,
+    room_number VARCHAR(20) NOT NULL UNIQUE,
     room_type VARCHAR(30) NOT NULL,
     bed_type VARCHAR(30) NOT NULL,
     price_per_night DECIMAL(10,2) NOT NULL,
@@ -43,6 +69,8 @@ CREATE TABLE rooms (
     description_text VARCHAR(500) NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_rooms_hotel
+        FOREIGN KEY (hotel_id) REFERENCES hotels(hotel_id),
     CONSTRAINT chk_rooms_price CHECK (price_per_night > 0),
     CONSTRAINT chk_rooms_adults CHECK (max_adults > 0),
     CONSTRAINT chk_rooms_children CHECK (max_children >= 0)
@@ -189,7 +217,8 @@ CREATE TABLE complaint_actions (
 );
 
 CREATE INDEX idx_users_role ON users(role);
-CREATE INDEX idx_rooms_type_status ON rooms(room_type, room_status, is_bookable);
+CREATE INDEX idx_hotels_city ON hotels(city_id, hotel_name);
+CREATE INDEX idx_rooms_hotel_type_status ON rooms(hotel_id, room_type, room_status, is_bookable);
 CREATE INDEX idx_bookings_customer ON bookings(customer_id);
 CREATE INDEX idx_bookings_room_dates ON bookings(room_id, check_in_date, check_out_date);
 CREATE INDEX idx_bookings_status ON bookings(booking_status, payment_status);

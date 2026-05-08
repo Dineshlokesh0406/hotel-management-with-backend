@@ -1,227 +1,420 @@
-<section class="panel portal-header">
-  <div>
-    <h2>Customer Dashboard</h2>
-    <p class="muted">Welcome, {{ currentUser()?.name }}. This customer portal combines the workbook stories into one frontend workspace while we stay on mock data.</p>
-  </div>
-  <button class="button-secondary" type="button" (click)="logout()">Logout</button>
-</section>
+<section class="customer-shell">
+  <header class="customer-nav panel">
+    <div class="customer-brand">
+      <h2>LUXE HOTELS</h2>
+      <p>CUSTOMER PORTAL | {{ currentUser()?.userId }}</p>
+    </div>
 
-<section class="panel tabs">
-  <button type="button" [class.active]="activeSection === 'dashboard'" (click)="setSection('dashboard')">Home</button>
-  <button type="button" [class.active]="activeSection === 'search'" (click)="setSection('search')">Search Room Availability</button>
-  <button type="button" [class.active]="activeSection === 'bookings'" (click)="setSection('bookings')">My Bookings</button>
-  <button type="button" [class.active]="activeSection === 'complaints'" (click)="setSection('complaints')">Register Complaint</button>
-  <button type="button" [class.active]="activeSection === 'profile'" (click)="setSection('profile')">Profile</button>
-</section>
+    <nav class="customer-nav-links">
+      <button type="button" [class.active]="activeSection === 'home'" (click)="setSection('home')">Home</button>
+      <button type="button" [class.active]="activeSection === 'bookings'" (click)="setSection('bookings')">My Bookings</button>
+      <button type="button" [class.active]="activeSection === 'complaints'" (click)="setSection('complaints')">Register Complaint</button>
+      <button type="button" [class.active]="activeSection === 'contact'" (click)="setSection('contact')">Contact Us</button>
+      <button type="button" [class.active]="activeSection === 'profile'" (click)="setSection('profile')">Profile</button>
+      <button type="button" class="logout-link" (click)="requestLogoutConfirmation()">Logout</button>
+    </nav>
+  </header>
 
-@if (activeSection === 'dashboard') {
-  <section class="dashboard-grid">
-    <article class="panel stat-card">
-      <span class="stat-label">Upcoming Bookings</span>
-      <strong>{{ upcomingBookings.length }}</strong>
-    </article>
-    <article class="panel stat-card">
-      <span class="stat-label">Past or Canceled</span>
-      <strong>{{ pastBookings.length }}</strong>
-    </article>
-    <article class="panel stat-card">
-      <span class="stat-label">Complaints Raised</span>
-      <strong>{{ allComplaints().length }}</strong>
-    </article>
-  </section>
-}
-
-@if (activeSection === 'search') {
-  <section class="panel">
-    <h3>Search Room Availability</h3>
-    <form [formGroup]="searchForm" (ngSubmit)="searchRooms()" class="form-grid">
-      <label>
-        Check-in Date
-        <input type="date" formControlName="checkIn" />
-        @if (searchForm.controls.checkIn.touched && searchForm.controls.checkIn.invalid) {
-          <span class="error-text">Check-in date cannot be in the past.</span>
-        }
-      </label>
-
-      <label>
-        Check-out Date
-        <input type="date" formControlName="checkOut" />
-        @if (searchForm.controls.checkOut.touched && searchForm.controls.checkOut.invalid) {
-          <span class="error-text">
-            {{ searchForm.controls.checkOut.errors?.['maxStayDuration'] ? 'Stay duration cannot exceed 14 days.' : 'Check-out date must be after the check-in date.' }}
-          </span>
-        }
-      </label>
-
-      <label>
-        Number of Adults
-        <input type="number" formControlName="adults" min="1" max="10" />
-        @if (searchForm.controls.adults.touched && searchForm.controls.adults.invalid) {
-          <span class="error-text">At least one adult must be selected.</span>
-        }
-      </label>
-
-      <label>
-        Number of Children
-        <input type="number" formControlName="children" min="0" max="5" />
-        @if (searchForm.controls.children.touched && searchForm.controls.children.invalid) {
-          <span class="error-text">Number of children cannot be negative.</span>
-        }
-      </label>
-
-      <label class="full-span">
-        Room Type
-        <select formControlName="roomType">
-          <option value="">Select room type</option>
-          @for (roomType of hotel.roomTypes; track roomType) {
-            <option [value]="roomType">{{ roomType }}</option>
-          }
-        </select>
-        @if (searchForm.controls.roomType.touched && searchForm.controls.roomType.invalid) {
-          <span class="error-text">Please select a room type.</span>
-        }
-      </label>
-
-      <div class="form-actions full-span">
-        <button class="button-primary" type="submit" [disabled]="searchForm.invalid">Search</button>
-      </div>
-    </form>
-
-    @if (searchPerformed) {
-      <div class="filters">
-        <select [(ngModel)]="sortMode" [ngModelOptions]="{ standalone: true }">
-          <option value="low">Price: Low to High</option>
-          <option value="high">Price: High to Low</option>
-          <option value="availability">Availability First</option>
-        </select>
-
-        <select [(ngModel)]="priceFilter" [ngModelOptions]="{ standalone: true }">
-          <option value="all">All prices</option>
-          <option value="lt5000">Below Rs 5000</option>
-          <option value="gte5000">Rs 5000 and above</option>
-        </select>
-
-        <select [(ngModel)]="amenityFilter" [ngModelOptions]="{ standalone: true }">
-          <option value="">All amenities</option>
-          @for (amenity of hotel.amenities; track amenity) {
-            <option [value]="amenity">{{ amenity }}</option>
-          }
-        </select>
-
-        <select [(ngModel)]="sizeFilter" [ngModelOptions]="{ standalone: true }">
-          <option value="all">All sizes</option>
-          <option value="compact">Below 400 sq ft</option>
-          <option value="large">400 sq ft and above</option>
-        </select>
+@if (activeSection === 'home') {
+  @if (homeStep() === 'listing') {
+    <section class="panel search-panel">
+      <div class="search-panel-head">
+        <div>
+          <h3>Search Hotels by City or Area</h3>
+          <p class="muted">Choose a city to explore hotel cards, then open a hotel to view room categories and continue booking.</p>
+        </div>
+        <label class="city-search-field">
+          <span>Select City</span>
+          <select [ngModel]="selectedHomeCityCode()" (ngModelChange)="updateHomeCity($event)" [ngModelOptions]="{ standalone: true }">
+            <option value="">All cities</option>
+            @for (city of cities; track city.cityCode) {
+              <option [value]="city.cityCode">{{ city.cityName }}</option>
+            }
+          </select>
+        </label>
       </div>
 
-      @if (filteredResults.length) {
-        <div class="room-grid">
-          @for (room of filteredResults; track room.id) {
-            <article class="room-card">
-              <div class="room-banner">{{ room.roomType }}</div>
-              <h4>Room {{ room.roomNumber }}</h4>
-              <p>{{ room.description }}</p>
-              <p><strong>Price per night:</strong> Rs {{ room.price }}</p>
-              <p><strong>Occupancy:</strong> {{ room.maxAdults }} adults, {{ room.maxChildren }} children</p>
-              <p><strong>Amenities:</strong> {{ room.amenities.join(', ') }}</p>
-              <p><strong>Size:</strong> {{ room.size }} sq ft</p>
-              <p><strong>Status:</strong> {{ room.available ? 'Available' : 'Fully booked' }}</p>
-              <button class="button-primary" type="button" [disabled]="!room.available" (click)="startBooking(room)">Book Now</button>
+      @if (homeLoading()) {
+        <p class="status-note">Loading hotels...</p>
+      } @else if (homeLoadMessage()) {
+        <p class="status-note">{{ homeLoadMessage() }}</p>
+      } @else if (hotelCards().length) {
+        <div class="pagination-bar">
+          <p class="muted">Showing {{ homePageStart() }} to {{ homePageEnd() }} of {{ hotelCards().length }} hotels</p>
+          <div class="pagination-actions">
+            <button type="button" class="button-secondary" (click)="previousHomePage()" [disabled]="homeCurrentPage() === 1">Previous</button>
+            <span class="page-indicator">Page {{ homeCurrentPage() }} of {{ totalHomePages() }}</span>
+            <button type="button" class="button-secondary" (click)="nextHomePage()" [disabled]="homeCurrentPage() === totalHomePages()">Next</button>
+          </div>
+        </div>
+
+        <div class="home-room-list">
+          @for (hotelCard of paginatedHomeRooms(); track hotelCard.hotelCode) {
+            <article class="home-room-card hotel-card">
+              <div class="hotel-card-image-wrap">
+                <img class="hotel-card-image" [src]="getHotelCardImage(hotelCard)" [alt]="hotelCard.hotelName" />
+                <span class="hotel-card-badge">{{ getHotelCardBadge(hotelCard) }}</span>
+              </div>
+
+              <div class="home-room-card-top">
+                <div>
+                  <p class="room-city">{{ hotelCard.cityName }}</p>
+                  <h4>{{ hotelCard.hotelName }}</h4>
+                  <p class="muted">{{ hotelCard.availableRoomCount }} room(s) available | {{ hotelCard.roomTypes.join(', ') }}</p>
+                </div>
+                <div class="room-price">
+                  <strong>Rs {{ hotelCard.startingPrice }}</strong>
+                  <span>starting / night</span>
+                </div>
+              </div>
+
+              <p>{{ hotelCard.description }}</p>
+
+              <div class="room-meta">
+                <span>{{ hotelCard.cityName }}</span>
+                <span>{{ hotelCard.availableRoomCount }} rooms available</span>
+                @for (amenity of hotelCard.amenities; track amenity) {
+                  <span>{{ amenity }}</span>
+                }
+              </div>
+
+              <div class="card-actions">
+                <button class="button-primary" type="button" (click)="openHotelDetails(hotelCard)">View Rooms</button>
+              </div>
             </article>
           }
         </div>
-      } @else {
-        <p class="status-note">No rooms available for the selected dates. Please try different dates.</p>
-      }
-    }
-  </section>
 
-  @if (selectedRoom) {
-    <section class="panel booking-panel">
-      <h3>Booking Confirmation</h3>
-      <div class="summary-grid">
-        <p><strong>Room Type:</strong> {{ selectedRoom.roomType }}</p>
-        <p><strong>Price per Night:</strong> Rs {{ selectedRoom.price }}</p>
-        <p><strong>Check-in:</strong> {{ searchForm.controls.checkIn.value }}</p>
-        <p><strong>Check-out:</strong> {{ searchForm.controls.checkOut.value }}</p>
-        <p><strong>Total Nights:</strong> {{ nightsForSelectedRoom() }}</p>
-        <p><strong>Guests:</strong> {{ searchForm.controls.adults.value }} adults, {{ searchForm.controls.children.value }} children</p>
-        <p><strong>Total Cost:</strong> Rs {{ totalForSelectedRoom() }}</p>
-        <p><strong>Contact:</strong> {{ currentUser()?.email }} | {{ currentUser()?.countryCode }} {{ currentUser()?.mobile }}</p>
+        @if (totalHomePages() > 1) {
+          <div class="pagination-bar pagination-footer">
+            <div class="pagination-actions">
+              <button type="button" class="button-secondary" (click)="previousHomePage()" [disabled]="homeCurrentPage() === 1">Previous</button>
+              <span class="page-indicator">Page {{ homeCurrentPage() }} of {{ totalHomePages() }}</span>
+              <button type="button" class="button-secondary" (click)="nextHomePage()" [disabled]="homeCurrentPage() === totalHomePages()">Next</button>
+            </div>
+          </div>
+        }
+      } @else {
+        <p class="status-note">No hotels found for the selected city.</p>
+      }
+    </section>
+  }
+
+  @if (homeStep() === 'details' && selectedHotelCard(); as hotelCard) {
+    <section class="panel details-header">
+      <div>
+        <p class="room-city">{{ hotelCard.cityName }}</p>
+        <h3>{{ hotelCard.hotelName }}</h3>
+        <p class="muted">{{ hotelCard.description }}</p>
+      </div>
+      <button type="button" class="button-secondary" (click)="backToHotelCards()">Back to Hotel Cards</button>
+    </section>
+
+    <section class="category-grid">
+      @for (category of selectedHotelRoomCategories(); track category.roomType + '-' + category.bedType) {
+        <article class="panel category-card">
+          <div class="home-room-card-top">
+            <div>
+              <h4>{{ category.roomType }}</h4>
+              <p class="muted">{{ category.bedType }} bed | {{ category.availableRooms }} room(s) available</p>
+            </div>
+            <div class="room-price">
+              <strong>Rs {{ category.price }}</strong>
+              <span>per night</span>
+            </div>
+          </div>
+
+          <p>{{ category.description }}</p>
+          <div class="room-meta">
+            @for (amenity of category.amenities; track amenity) {
+              <span>{{ amenity }}</span>
+            }
+          </div>
+
+          <div class="card-actions">
+            <button class="button-primary" type="button" [disabled]="category.availableRooms === 0" (click)="selectRoomCategory(category)">Select Room</button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+
+  @if (homeStep() === 'confirmation' && selectedHotelCard(); as hotelCard) {
+    <section class="panel">
+      <div class="step-header">
+        <div>
+          <p class="room-city">{{ hotelCard.cityName }}</p>
+          <h3>Booking Confirmation</h3>
+          <p class="muted">{{ hotelCard.hotelName }} | {{ selectedRoomCategory()?.roomType }} | {{ selectedRoomCategory()?.bedType }}</p>
+        </div>
+        <button type="button" class="button-secondary" (click)="backToHotelCards()">Change Hotel</button>
       </div>
 
-      <form [formGroup]="bookingForm" class="form-grid">
-        <label class="full-span">
-          Special Requests
-          <textarea rows="2" formControlName="specialRequests" placeholder="Extra bed, late check-in, etc."></textarea>
+      <form [formGroup]="confirmationForm" class="form-grid">
+        <label>
+          Check-in Date
+          <input type="date" formControlName="checkIn" (change)="syncCalculatedAmount()" />
+          @if (confirmationForm.controls.checkIn.touched && confirmationForm.controls.checkIn.invalid) {
+            <span class="error-text">Check-in date cannot be in the past.</span>
+          }
+        </label>
+
+        <label>
+          Check-out Date
+          <input type="date" formControlName="checkOut" (change)="syncCalculatedAmount()" />
+          @if (confirmationForm.controls.checkOut.touched && confirmationForm.controls.checkOut.invalid) {
+            <span class="error-text">
+              {{ confirmationForm.controls.checkOut.errors?.['maxStayDuration'] ? 'Stay duration cannot exceed 14 days.' : 'Check-out date must be after the check-in date.' }}
+            </span>
+          }
         </label>
 
         <label class="full-span">
-          Payment Method
-          <select formControlName="paymentMethod">
-            <option value="">Select payment method</option>
-            @for (paymentMethod of hotel.paymentMethods; track paymentMethod) {
-              <option [value]="paymentMethod">{{ paymentMethod }}</option>
-            }
-          </select>
-          @if (bookingForm.controls.paymentMethod.touched && bookingForm.controls.paymentMethod.invalid) {
-            <span class="error-text">Customers must select a payment method before proceeding.</span>
+          Guest Count
+          <input type="number" formControlName="guestCount" min="1" max="12" />
+          @if (confirmationForm.controls.guestCount.touched && confirmationForm.controls.guestCount.invalid) {
+            <span class="error-text">Guest count must be between 1 and 12.</span>
           }
         </label>
       </form>
 
-      <form [formGroup]="paymentForm" class="form-grid" (ngSubmit)="submitPayment()">
-        <label>
-          Cardholder Name
-          <input type="text" formControlName="cardholderName" />
-          @if (paymentForm.controls.cardholderName.touched && paymentForm.controls.cardholderName.invalid) {
-            <span class="error-text">Cardholder Name must be alphabetic with 3 to 50 characters.</span>
-          }
-        </label>
+      <div class="summary-layout">
+        <article class="summary-card">
+          <h4>Business Logic</h4>
+          <p><strong>Maximum guests per room:</strong> 2</p>
+          <p><strong>Rooms required:</strong> {{ roomsNeeded() }}</p>
+          <p><strong>Dynamic pricing:</strong> Rs {{ selectedRoomCategory()?.price }} x {{ roomsNeeded() }} room(s) x {{ stayNights() }} night(s)</p>
+        </article>
 
-        <label>
-          Card Number
-          <input type="text" formControlName="cardNumber" (input)="normalizeDigits('cardNumber', 16)" />
-          @if (paymentForm.controls.cardNumber.touched && paymentForm.controls.cardNumber.invalid) {
-            <span class="error-text">Invalid card number.</span>
-          }
-        </label>
+        <article class="summary-card">
+          <h4>Stay Summary</h4>
+          <p><strong>Subtotal:</strong> Rs {{ confirmationSubtotal() }}</p>
+          <p><strong>CGST (9%):</strong> Rs {{ cgstAmount() }}</p>
+          <p><strong>SGST (9%):</strong> Rs {{ sgstAmount() }}</p>
+          <p><strong>Total Amount:</strong> Rs {{ bookingGrandTotal() }}</p>
+        </article>
+      </div>
 
-        <label>
-          Expiry Date (MM/YY)
-          <input type="text" formControlName="expiryDate" placeholder="MM/YY" (input)="normalizeExpiry()" />
-          @if (paymentForm.controls.expiryDate.touched && paymentForm.controls.expiryDate.invalid) {
-            <span class="error-text">Card expiry date must be in the future.</span>
-          }
-        </label>
-
-        <label>
-          CVV
-          <input type="password" formControlName="cvv" (input)="normalizeDigits('cvv', 3)" />
-          @if (paymentForm.controls.cvv.touched && paymentForm.controls.cvv.invalid) {
-            <span class="error-text">Invalid CVV. Please check again.</span>
-          }
-        </label>
-
-        <label class="full-span" [formGroup]="amountForm">
-          Amount
-          <input type="number" formControlName="amount" readonly />
-          @if (amountForm.controls.amount.touched && amountForm.controls.amount.invalid) {
-            <span class="error-text">Amount must be greater than zero.</span>
-          }
-        </label>
-
-        <label class="full-span">
-          Billing Address
-          <textarea rows="2" formControlName="billingAddress"></textarea>
-        </label>
-
-        <div class="form-actions full-span">
-          <button class="button-primary" type="submit">Pay Now</button>
-        </div>
-      </form>
+      <div class="form-actions">
+        <button class="button-primary" type="button" (click)="continueToPayment()">Continue to Payment</button>
+      </div>
     </section>
+  }
+
+  @if (homeStep() === 'payment' && selectedHotelCard(); as hotelCard) {
+    <section class="payment-page">
+      <div class="payment-page-head">
+        <p class="payment-kicker">CUSTOMER PAYMENT</p>
+        <h3>Complete Card Payment</h3>
+        <p class="payment-subtitle">Use the demo card form below to finish the booking flow for your selected room.</p>
+      </div>
+
+      <div class="payment-layout payment-layout-reference">
+        <section class="payment-reference-card payment-summary-card">
+          <p class="payment-section-label">BOOKING DETAILS</p>
+          <h4>{{ hotelCard.hotelName }}</h4>
+
+          <div class="payment-detail-list">
+            <div class="payment-detail-row">
+              <span>Guest</span>
+              <strong>{{ currentUser()?.name }}</strong>
+            </div>
+            <div class="payment-detail-row">
+              <span>Hotel</span>
+              <strong>{{ hotelCard.hotelName }}</strong>
+            </div>
+            <div class="payment-detail-row">
+              <span>Stay</span>
+              <strong>{{ hotelCard.cityName }} | {{ selectedRoomCategory()?.roomType }}</strong>
+            </div>
+            <div class="payment-detail-row">
+              <span>Dates</span>
+              <strong>{{ confirmationForm.controls.checkIn.value }} - {{ confirmationForm.controls.checkOut.value }}</strong>
+            </div>
+            <div class="payment-detail-row">
+              <span>Email</span>
+              <strong>{{ currentUser()?.email }}</strong>
+            </div>
+            <div class="payment-detail-row payment-multi-row">
+              <div>
+                <span>Guests</span>
+                <strong>{{ confirmationForm.controls.guestCount.value }}</strong>
+              </div>
+              <div>
+                <span>Rooms</span>
+                <strong>{{ roomsNeeded() }}</strong>
+              </div>
+            </div>
+            <div class="payment-detail-row">
+              <span>Room rate</span>
+              <strong>Rs {{ selectedRoomCategory()?.price }} / room / night</strong>
+            </div>
+            <div class="payment-detail-row">
+              <span>Subtotal</span>
+              <strong>Rs {{ confirmationSubtotal() }}</strong>
+            </div>
+            @if (couponDiscount() > 0) {
+              <div class="payment-detail-row">
+                <span>Coupon discount</span>
+                <strong>- Rs {{ couponDiscount() }}</strong>
+              </div>
+            }
+            <div class="payment-detail-row">
+              <span>Taxes & fees</span>
+              <strong>Rs {{ cgstAmount() + sgstAmount() }}</strong>
+            </div>
+          </div>
+
+          <div class="payment-total">
+            <span>Total payable</span>
+            <strong>Rs {{ bookingGrandTotal() }}</strong>
+          </div>
+
+          <div class="payment-note-box">
+            Card payment only. This is a UI demo and does not process real money.
+          </div>
+        </section>
+
+        <section class="payment-reference-card payment-form-shell">
+          <form [formGroup]="bookingForm" class="payment-method-form">
+            <p class="payment-section-label">CARD PAYMENT</p>
+            <h4>Pay with card</h4>
+
+            <label>
+              Payment method
+              <input type="text" formControlName="paymentMethod" readonly />
+            </label>
+
+            <label>
+              Coupon Code
+              <input type="text" formControlName="couponCode" placeholder="SAVE10, HM500, LUXE15" />
+            </label>
+
+            <label>
+              Special Requests
+              <textarea rows="2" formControlName="specialRequests" placeholder="Airport transfer, early check-in, extra pillows"></textarea>
+            </label>
+          </form>
+
+          <form [formGroup]="paymentForm" class="payment-card-form" (ngSubmit)="requestPaymentConfirmation()">
+            <div class="payment-form-grid">
+              <label class="full-span">
+                Name on card
+                <input type="text" formControlName="cardholderName" placeholder="Enter cardholder name" />
+              </label>
+              <label class="full-span">
+                Card number
+                <input type="text" formControlName="cardNumber" placeholder="1234123412341234" (input)="normalizeDigits('cardNumber', 16)" />
+              </label>
+              <label>
+                Expiry (MM/YY)
+                <input type="text" formControlName="expiryDate" placeholder="08/29" (input)="normalizeExpiry()" />
+              </label>
+              <label>
+                CVV
+                <input type="password" formControlName="cvv" placeholder="123" (input)="normalizeDigits('cvv', 3)" />
+              </label>
+              <label class="full-span">
+                Billing Address
+                <textarea rows="2" formControlName="billingAddress" placeholder="Enter billing address"></textarea>
+              </label>
+            </div>
+
+            @if (processingPayment()) {
+              <div class="payment-loader">
+                <span class="loader-ring"></span>
+                <p>Processing payment and confirming rooms...</p>
+              </div>
+            }
+
+            <div class="payment-action-row">
+              <button class="button-primary payment-pay-button" type="submit" [disabled]="processingPayment()">
+                Pay Rs {{ bookingGrandTotal() }}
+              </button>
+              <button class="button-secondary payment-edit-button" type="button" (click)="backToConfirmation()">Modify Booking</button>
+              <button class="button-secondary payment-back-button" type="button" (click)="backToHotelCards()">Back to Hotel</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
+  }
+
+  @if (homeStep() === 'success' && successData(); as success) {
+    <section class="panel success-panel">
+      <div class="step-header">
+        <div>
+          <p class="room-city">{{ success.cityName }}</p>
+          <h3>Booking Success</h3>
+          <p class="muted">Your booking has been confirmed successfully.</p>
+        </div>
+      </div>
+
+      <div class="success-layout">
+        <article class="summary-card">
+          <h4>Booking Information</h4>
+          <p><strong>Booking ID(s):</strong> {{ success.bookingIds.join(', ') }}</p>
+          <p><strong>Invoice:</strong> {{ success.invoiceNumber }}</p>
+          <p><strong>Hotel:</strong> {{ success.hotelName }}</p>
+          <p><strong>Room Type:</strong> {{ success.roomType }}</p>
+          <p><strong>Check-in:</strong> {{ success.checkIn }}</p>
+          <p><strong>Check-out:</strong> {{ success.checkOut }}</p>
+        </article>
+
+        <article class="summary-card">
+          <h4>Invoice Summary</h4>
+          <p><strong>Subtotal:</strong> Rs {{ success.subtotal }}</p>
+          <p><strong>Discount:</strong> Rs {{ success.discount }}</p>
+          <p><strong>CGST:</strong> Rs {{ success.cgst }}</p>
+          <p><strong>SGST:</strong> Rs {{ success.sgst }}</p>
+          <p><strong>Total Paid:</strong> Rs {{ success.total }}</p>
+        </article>
+
+      </div>
+
+      <div class="form-actions">
+        <button class="button-primary" type="button" (click)="goToBookingsSection()">Go to My Bookings</button>
+        <button class="button-secondary" type="button" (click)="requestDownloadReceiptConfirmation()">Download Receipt</button>
+        <button class="button-secondary" type="button" (click)="goBackHome()">Back to Home</button>
+      </div>
+    </section>
+  }
+
+  @if (showAdditionalRoomsPopup()) {
+    <div class="overlay-backdrop">
+      <div class="overlay-card panel">
+        <div class="overlay-head">
+          <div>
+            <p class="overlay-label">BOOKING NOTICE</p>
+            <h3>Additional room required</h3>
+          </div>
+          <button type="button" class="overlay-close" (click)="closeAdditionalRoomsPopup()">X</button>
+        </div>
+
+        <p class="muted overlay-copy">
+          Each room can host up to 2 guests. Additional rooms have been added automatically based on your guest count.
+        </p>
+
+        <div class="overlay-metrics">
+          <div class="overlay-row">
+            <span>Total guests</span>
+            <strong>{{ confirmationForm.controls.guestCount.value }}</strong>
+          </div>
+          <div class="overlay-row">
+            <span>Rooms needed</span>
+            <strong>{{ roomsNeeded() }}</strong>
+          </div>
+          <div class="overlay-row">
+            <span>Capacity</span>
+            <strong>Maximum 2 members per room</strong>
+          </div>
+        </div>
+
+        <div class="overlay-actions">
+          <button class="button-primary overlay-confirm" type="button" (click)="acceptAdditionalRooms()">OK</button>
+        </div>
+      </div>
+    </div>
   }
 
   @if (bookingMessage) {
@@ -238,11 +431,12 @@
         @if (upcomingBookings.length) {
           @for (booking of upcomingBookings; track booking.bookingId) {
             <article class="list-card">
-              <p><strong>{{ booking.bookingId }}</strong> | {{ booking.roomType }} | {{ booking.checkIn }} to {{ booking.checkOut }}</p>
+              <p><strong>{{ booking.bookingId }}</strong> | {{ booking.hotelName }}, {{ booking.cityName }}</p>
+              <p>Booked On: {{ booking.bookedOn }} | {{ booking.roomType }} | {{ booking.checkIn }} to {{ booking.checkOut }}</p>
               <p>Status: {{ booking.status }} | Payment: {{ booking.paymentStatus }} | Amount: Rs {{ booking.amount }}</p>
               <div class="inline-actions">
                 <button class="button-secondary" type="button" (click)="startModify(booking)">Modify Booking</button>
-                <button class="button-secondary" type="button" (click)="cancelBooking(booking)">Cancel Booking</button>
+                <button class="button-secondary" type="button" (click)="requestCancelBookingConfirmation(booking)">Cancel Booking</button>
               </div>
             </article>
           }
@@ -256,7 +450,8 @@
         @if (pastBookings.length) {
           @for (booking of pastBookings; track booking.bookingId) {
             <article class="list-card">
-              <p><strong>{{ booking.bookingId }}</strong> | {{ booking.roomType }} | {{ booking.checkIn }} to {{ booking.checkOut }}</p>
+              <p><strong>{{ booking.bookingId }}</strong> | {{ booking.hotelName }}, {{ booking.cityName }}</p>
+              <p>Booked On: {{ booking.bookedOn }} | {{ booking.roomType }} | {{ booking.checkIn }} to {{ booking.checkOut }}</p>
               <p>Status: {{ booking.status }} | Payment: {{ booking.paymentStatus }} | Amount: Rs {{ booking.amount }}</p>
             </article>
           }
@@ -269,7 +464,7 @@
     @if (editingBookingId) {
       <div class="edit-box">
         <h4>Modify Booking</h4>
-        <form [formGroup]="modifyForm" (ngSubmit)="saveModification()" class="form-grid">
+        <form [formGroup]="modifyForm" (ngSubmit)="requestSaveModificationConfirmation()" class="form-grid">
           <label>
             Check-in Date
             <input type="date" formControlName="checkIn" />
@@ -305,6 +500,10 @@
         </form>
       </div>
     }
+
+    @if (bookingMessage) {
+      <p class="status-note">{{ bookingMessage }}</p>
+    }
   </section>
 }
 
@@ -312,7 +511,21 @@
   <section class="complaint-grid">
     <div class="panel">
       <h3>Register Complaint</h3>
-      <form [formGroup]="complaintForm" (ngSubmit)="submitComplaint()" class="form-grid">
+      <form [formGroup]="complaintForm" (ngSubmit)="requestComplaintConfirmation()" class="form-grid">
+        @if (!eligibleComplaintBookings.length) {
+          <p class="status-note full-span">Complaints can be raised from check-in date until 7 days after checkout.</p>
+        }
+
+        <label>
+          Booking ID
+          <select formControlName="bookingId">
+            <option value="">Select booking</option>
+            @for (booking of eligibleComplaintBookings; track booking.bookingId) {
+              <option [value]="booking.bookingId">{{ booking.bookingId }} - {{ booking.hotelName }} ({{ booking.checkIn }} to {{ booking.checkOut }})</option>
+            }
+          </select>
+        </label>
+
         <label>
           Complaint Category
           <select formControlName="category">
@@ -322,11 +535,6 @@
             <option value="Billing Issue">Billing Issue</option>
             <option value="Other">Other</option>
           </select>
-        </label>
-
-        <label>
-          Booking ID
-          <input type="text" formControlName="bookingId" placeholder="Optional booking ID" />
         </label>
 
         <label class="full-span">
@@ -354,7 +562,7 @@
         </label>
 
         <div class="form-actions full-span">
-          <button class="button-primary" type="submit" [disabled]="complaintForm.invalid">Submit Complaint</button>
+          <button class="button-primary" type="submit" [disabled]="complaintForm.invalid || !eligibleComplaintBookings.length">Submit Complaint</button>
         </div>
       </form>
 
@@ -396,10 +604,33 @@
   </section>
 }
 
+@if (activeSection === 'contact') {
+  <section class="contact-grid">
+    <article class="panel contact-card">
+      <h3>Contact Support</h3>
+      <p class="muted">Reach the hotel support team for booking help, room issues, payment questions, or general assistance.</p>
+      <div class="contact-details">
+        <p><strong>Email:</strong> support&#64;hmhotels.com</p>
+        <p><strong>Phone:</strong> +91 1800 123 4567</p>
+        <p><strong>Hours:</strong> 24x7 customer assistance</p>
+      </div>
+    </article>
+
+    <article class="panel contact-card">
+      <h3>Need Faster Resolution?</h3>
+      <p class="muted">For stay-related issues, use the complaint section with your booking ID so the support team can track and resolve it faster.</p>
+      <div class="inline-actions">
+        <button class="button-primary" type="button" (click)="setSection('complaints')">Open Complaint Form</button>
+        <button class="button-secondary" type="button" (click)="setSection('bookings')">View My Bookings</button>
+      </div>
+    </article>
+  </section>
+}
+
 @if (activeSection === 'profile') {
   <section class="panel">
     <h3>My Profile</h3>
-    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="form-grid">
+    <form [formGroup]="profileForm" (ngSubmit)="requestProfileSaveConfirmation()" class="form-grid">
       <label>
         User ID
         <input type="text" formControlName="userId" />
@@ -454,3 +685,25 @@
     }
   </section>
 }
+
+@if (confirmationDialog(); as dialog) {
+  <div class="overlay-backdrop">
+    <div class="overlay-card panel">
+      <div class="overlay-head">
+        <div>
+          <p class="overlay-label">{{ dialog.label }}</p>
+          <h3>{{ dialog.title }}</h3>
+        </div>
+        <button type="button" class="overlay-close" (click)="closeConfirmationDialog()">X</button>
+      </div>
+
+      <p class="muted overlay-copy">{{ dialog.message }}</p>
+
+      <div class="overlay-actions">
+        <button class="button-secondary" type="button" (click)="closeConfirmationDialog()">No, Go Back</button>
+        <button class="button-primary overlay-confirm" type="button" (click)="confirmDialogAction()">{{ dialog.confirmText }}</button>
+      </div>
+    </div>
+  </div>
+}
+</section>

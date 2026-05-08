@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AppUser, Bill, Booking, Complaint, Room, RoomSearchCriteria, UserRole } from './models';
+import { AppUser, Bill, Booking, CityOption, Complaint, HotelOption, Room, RoomSearchCriteria, UserRole } from './models';
 
 type LoginResult = { success: boolean; message: string; role?: UserRole };
 type RegisterResult = { success: boolean; message: string; user?: AppUser };
@@ -28,6 +28,10 @@ interface UserSummaryDto {
 }
 
 interface RoomResponseDto {
+  cityCode: string;
+  cityName: string;
+  hotelCode: string;
+  hotelName: string;
   roomNumber: string;
   roomType: string;
   bedType: string;
@@ -46,8 +50,13 @@ interface BookingResponseDto {
   bookingCode: string;
   customerCode: string;
   customerName: string;
+  cityCode: string;
+  cityName: string;
+  hotelCode: string;
+  hotelName: string;
   roomNumber: string;
   roomType: string;
+  bookedDate: string;
   checkInDate: string;
   checkOutDate: string;
   adults: number;
@@ -56,6 +65,20 @@ interface BookingResponseDto {
   paymentStatus: string;
   totalAmount: number;
   specialRequests: string;
+  canceledDate: string | null;
+}
+
+interface CityOptionDto {
+  cityCode: string;
+  cityName: string;
+  stateName: string;
+}
+
+interface HotelOptionDto {
+  hotelCode: string;
+  hotelName: string;
+  cityCode: string;
+  cityName: string;
 }
 
 interface ComplaintResponseDto {
@@ -95,14 +118,15 @@ interface ApiMessageDto {
   providedIn: 'root'
 })
 export class MockHotelService {
-  readonly roomTypes = ['Standard', 'Deluxe', 'Suite', 'Supreme'];
+  readonly roomTypes = ['Deluxe', 'Luxury'];
   readonly paymentMethods = ['Credit Card', 'Debit Card', 'UPI', 'Wallet'];
   readonly countryCodes = ['+91', '+1', '+44', '+61'];
   readonly amenities = ['WiFi', 'TV', 'AC', 'Mini-bar', 'Breakfast', 'Work Desk'];
 
   private readonly http = inject(HttpClient);
-  private readonly apiBase = 'http://localhost:8081/api';
+  private readonly apiBase = 'http://localhost:8080/api';
   private readonly sessionKey = 'hm.sessionUser';
+  private readonly bookingAmountOverridesKey = 'hm.bookingAmountOverrides';
 
   private readonly currentUserSignal = signal<AppUser | null>(this.readSession());
   private readonly usersSignal = signal<AppUser[]>([]);
@@ -110,6 +134,7 @@ export class MockHotelService {
   private readonly bookingsSignal = signal<Booking[]>([]);
   private readonly complaintsSignal = signal<Complaint[]>([]);
   private readonly billsSignal = signal<Bill[]>([]);
+  private readonly bookingAmountOverridesSignal = signal<Record<string, number>>(this.readBookingAmountOverrides());
 
   readonly users = computed(() => this.usersSignal());
   readonly currentUser = computed(() => this.currentUserSignal());
@@ -131,10 +156,11 @@ export class MockHotelService {
     return !!current && current.role === role;
   }
 
-  async login(identifier: string, password: string): Promise<LoginResult> {
+  async login(role: UserRole, identifier: string, password: string): Promise<LoginResult> {
     try {
       const response = await firstValueFrom(
         this.http.post<AuthResponseDto>(`${this.apiBase}/auth/login`, {
+          role: role.toUpperCase(),
           usernameOrEmail: identifier.trim(),
           password: password.trim()
         })
@@ -152,6 +178,53 @@ export class MockHotelService {
     } catch (error) {
       return { success: false, message: this.extractError(error) };
     }
+  }
+
+  async getCustomerCities(): Promise<CityOption[]> {
+    const cities = await firstValueFrom(this.http.get<CityOptionDto[]>(`${this.apiBase}/customer/cities`));
+    return cities.map((city) => ({
+      cityCode: city.cityCode,
+      cityName: city.cityName,
+      stateName: city.stateName
+    }));
+  }
+
+  async getCustomerHotels(cityCode: string): Promise<HotelOption[]> {
+    const hotels = await firstValueFrom(this.http.get<HotelOptionDto[]>(`${this.apiBase}/customer/hotels/${cityCode}`));
+    return hotels.map((hotel) => ({
+      hotelCode: hotel.hotelCode,
+      hotelName: hotel.hotelName,
+      cityCode: hotel.cityCode,
+      cityName: hotel.cityName
+    }));
+  }
+
+  async getAdminCities(): Promise<CityOption[]> {
+    const cities = await firstValueFrom(this.http.get<CityOptionDto[]>(`${this.apiBase}/admin/cities`));
+    return cities.map((city) => ({
+      cityCode: city.cityCode,
+      cityName: city.cityName,
+      stateName: city.stateName
+    }));
+  }
+
+  async getAdminHotels(cityCode: string): Promise<HotelOption[]> {
+    const hotels = await firstValueFrom(this.http.get<HotelOptionDto[]>(`${this.apiBase}/admin/hotels/${cityCode}`));
+    return hotels.map((hotel) => ({
+      hotelCode: hotel.hotelCode,
+      hotelName: hotel.hotelName,
+      cityCode: hotel.cityCode,
+      cityName: hotel.cityName
+    }));
+  }
+
+  async getPublicRooms(criteria?: { checkIn?: string; checkOut?: string }): Promise<Room[]> {
+    const hasDateRange = !!criteria?.checkIn && !!criteria?.checkOut;
+    const endpoint = hasDateRange
+      ? `${this.apiBase}/customer/rooms/availability?checkInDate=${encodeURIComponent(criteria!.checkIn!)}&checkOutDate=${encodeURIComponent(criteria!.checkOut!)}`
+      : `${this.apiBase}/admin/rooms`;
+    const rooms = await firstValueFrom(this.http.get<RoomResponseDto[]>(endpoint));
+    return rooms.map((room) => this.mapRoom(room));
   }
 
   logout(): void {
@@ -186,6 +259,30 @@ export class MockHotelService {
     }
   }
 
+  saveBookingPaidAmounts(bookingIds: string[], totalPaid: number): void {
+    if (!bookingIds.length) {
+      return;
+    }
+    const sanitizedTotal = Math.max(0, Math.round(Number(totalPaid) || 0));
+    const baseShare = Math.floor(sanitizedTotal / bookingIds.length);
+    let remaining = sanitizedTotal;
+    const nextOverrides = { ...this.bookingAmountOverridesSignal() };
+
+    bookingIds.forEach((bookingId, index) => {
+      const amount = index === bookingIds.length - 1 ? remaining : baseShare;
+      nextOverrides[bookingId] = amount;
+      remaining -= amount;
+    });
+
+    this.bookingAmountOverridesSignal.set(nextOverrides);
+    localStorage.setItem(this.bookingAmountOverridesKey, JSON.stringify(nextOverrides));
+    this.bookingsSignal.update((bookings) =>
+      bookings.map((booking) => nextOverrides[booking.bookingId] !== undefined
+        ? { ...booking, amount: nextOverrides[booking.bookingId] }
+        : booking)
+    );
+  }
+
   async updateProfile(patch: Partial<AppUser>): Promise<ApiMessageDto> {
     const current = this.requireCurrentUser();
     const response = await firstValueFrom(
@@ -204,6 +301,8 @@ export class MockHotelService {
   async searchRooms(criteria: RoomSearchCriteria): Promise<Room[]> {
     const rooms = await firstValueFrom(
       this.http.post<RoomResponseDto[]>(`${this.apiBase}/customer/rooms/search`, {
+        cityCode: criteria.cityCode,
+        hotelCode: criteria.hotelCode,
         checkInDate: criteria.checkIn,
         checkOutDate: criteria.checkOut,
         adults: criteria.adults,
@@ -314,9 +413,25 @@ export class MockHotelService {
     }
   }
 
-  async saveRoom(payload: Omit<Room, 'id'> & { id?: string }): Promise<void> {
+  async saveRoom(payload: {
+    id?: string;
+    cityCode: string;
+    hotelCode: string;
+    roomNumber: string;
+    roomType: string;
+    bedType: string;
+    price: number;
+    amenities: string[];
+    available: boolean;
+    maxAdults: number;
+    maxChildren: number;
+    size: number;
+    status: Room['status'];
+    description: string;
+  }): Promise<void> {
     await firstValueFrom(
       this.http.post<ApiMessageDto>(`${this.apiBase}/admin/rooms`, {
+        hotelCode: payload.hotelCode,
         roomNumber: payload.roomNumber,
         roomType: payload.roomType,
         bedType: payload.bedType,
@@ -337,6 +452,8 @@ export class MockHotelService {
     customerName: string;
     contactEmail: string;
     contactPhone: string;
+    cityCode: string;
+    hotelCode: string;
     roomType: string;
     checkIn: string;
     checkOut: string;
@@ -345,11 +462,20 @@ export class MockHotelService {
     depositAmount: number;
     specialRequests: string;
   }): Promise<BookingResult> {
-    const room = this.roomsSignal().find((item) => item.roomType === payload.roomType && item.available);
-    if (!room) {
-      return { success: false, message: 'No room is currently available for the selected room type and date range.' };
-    }
     try {
+      const rooms = await this.searchRooms({
+        cityCode: payload.cityCode,
+        hotelCode: payload.hotelCode,
+        checkIn: payload.checkIn,
+        checkOut: payload.checkOut,
+        adults: payload.guests,
+        children: 0,
+        roomType: payload.roomType
+      });
+      const room = rooms.find((item) => item.available);
+      if (!room) {
+        return { success: false, message: 'No room is currently available for the selected room type and date range.' };
+      }
       const response = await firstValueFrom(
         this.http.post<ApiMessageDto>(`${this.apiBase}/admin/reservations`, {
           customerCode: payload.customerId,
@@ -448,7 +574,13 @@ export class MockHotelService {
   private async loadBookings(customerCode: string): Promise<void> {
     const dtos = await firstValueFrom(this.http.get<BookingResponseDto[]>(`${this.apiBase}/customer/bookings/${customerCode}`));
     const current = this.currentUserSignal();
-    this.bookingsSignal.set(dtos.map((booking) => this.mapBooking(booking, current)));
+    const overrides = this.bookingAmountOverridesSignal();
+    this.bookingsSignal.set(dtos.map((booking) => {
+      const mapped = this.mapBooking(booking, current);
+      return overrides[mapped.bookingId] !== undefined
+        ? { ...mapped, amount: overrides[mapped.bookingId] }
+        : mapped;
+    }));
   }
 
   private async loadReservations(): Promise<void> {
@@ -520,6 +652,10 @@ export class MockHotelService {
   private mapRoom(dto: RoomResponseDto): Room {
     return {
       id: dto.roomNumber,
+      cityCode: dto.cityCode,
+      cityName: dto.cityName,
+      hotelCode: dto.hotelCode,
+      hotelName: dto.hotelName,
       roomNumber: dto.roomNumber,
       roomType: dto.roomType,
       bedType: dto.bedType,
@@ -541,9 +677,14 @@ export class MockHotelService {
       customerName: dto.customerName,
       customerEmail: current?.email ?? '',
       customerPhone: current ? `${current.countryCode} ${current.mobile}`.trim() : '',
+      cityCode: dto.cityCode,
+      cityName: dto.cityName,
+      hotelCode: dto.hotelCode,
+      hotelName: dto.hotelName,
       roomId: dto.roomNumber,
       roomNumber: dto.roomNumber,
       roomType: dto.roomType,
+      bookedOn: dto.bookedDate,
       checkIn: dto.checkInDate,
       checkOut: dto.checkOutDate,
       adults: dto.adults,
@@ -553,7 +694,8 @@ export class MockHotelService {
       paymentMethod: '',
       amount: Number(dto.totalAmount),
       specialRequests: dto.specialRequests,
-      bookingDate: dto.checkInDate
+      bookingDate: dto.bookedDate,
+      canceledOn: dto.canceledDate ?? undefined
     };
   }
 
@@ -651,5 +793,20 @@ export class MockHotelService {
       }
     }
     return 'Something went wrong. Please try again.';
+  }
+
+  private readBookingAmountOverrides(): Record<string, number> {
+    try {
+      const raw = localStorage.getItem(this.bookingAmountOverridesKey);
+      if (!raw) {
+        return {};
+      }
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      return Object.fromEntries(
+        Object.entries(parsed).filter((entry): entry is [string, number] => typeof entry[1] === 'number')
+      );
+    } catch {
+      return {};
+    }
   }
 }

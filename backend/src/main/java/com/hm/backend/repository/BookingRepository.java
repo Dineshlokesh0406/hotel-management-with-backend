@@ -136,9 +136,12 @@ public class BookingRepository {
         return jdbcTemplate.queryForObject(
             """
                 select b.booking_id, b.booking_code, b.customer_id, b.room_id, r.room_number, r.room_type, r.price_per_night,
+                       h.hotel_code, h.hotel_name, c.city_code, c.city_name,
                        b.check_in_date, b.check_out_date, b.adults_count, b.children_count, b.booking_status, b.total_amount
                 from bookings b
                 join rooms r on r.room_id = b.room_id
+                join hotels h on h.hotel_id = r.hotel_id
+                join cities c on c.city_id = h.city_id
                 where b.booking_code = ?
                 """,
             (rs, rowNum) -> new BookingDetails(
@@ -146,6 +149,10 @@ public class BookingRepository {
                 rs.getString("booking_code"),
                 rs.getLong("customer_id"),
                 rs.getLong("room_id"),
+                rs.getString("hotel_code"),
+                rs.getString("hotel_name"),
+                rs.getString("city_code"),
+                rs.getString("city_name"),
                 rs.getString("room_number"),
                 rs.getString("room_type"),
                 rs.getBigDecimal("price_per_night"),
@@ -170,8 +177,13 @@ public class BookingRepository {
             rs.getString("booking_code"),
             rs.getString("user_code"),
             rs.getString("full_name"),
+            rs.getString("city_code"),
+            rs.getString("city_name"),
+            rs.getString("hotel_code"),
+            rs.getString("hotel_name"),
             rs.getString("room_number"),
             rs.getString("room_type"),
+            rs.getTimestamp("booked_at").toLocalDateTime().toLocalDate().toString(),
             rs.getDate("check_in_date").toLocalDate().toString(),
             rs.getDate("check_out_date").toLocalDate().toString(),
             rs.getInt("adults_count"),
@@ -179,18 +191,22 @@ public class BookingRepository {
             rs.getString("booking_status"),
             rs.getString("payment_status"),
             rs.getBigDecimal("total_amount"),
-            rs.getString("special_requests")
+            rs.getString("special_requests"),
+            rs.getTimestamp("canceled_at") == null ? null : rs.getTimestamp("canceled_at").toLocalDateTime().toLocalDate().toString()
         );
     }
 
     private String baseBookingQuery() {
         return """
-            select b.booking_code, u.user_code, u.full_name, r.room_number, r.room_type,
+            select b.booking_code, u.user_code, u.full_name, c.city_code, c.city_name, h.hotel_code, h.hotel_name,
+                   r.room_number, r.room_type, b.booked_at,
                    b.check_in_date, b.check_out_date, b.adults_count, b.children_count,
-                   b.booking_status, b.payment_status, b.total_amount, b.special_requests
+                   b.booking_status, b.payment_status, b.total_amount, b.special_requests, b.canceled_at
             from bookings b
             join users u on u.user_id = b.customer_id
             join rooms r on r.room_id = b.room_id
+            join hotels h on h.hotel_id = r.hotel_id
+            join cities c on c.city_id = h.city_id
             """;
     }
 
@@ -199,6 +215,10 @@ public class BookingRepository {
         String bookingCode,
         long customerId,
         long roomId,
+        String hotelCode,
+        String hotelName,
+        String cityCode,
+        String cityName,
         String roomNumber,
         String roomType,
         BigDecimal pricePerNight,

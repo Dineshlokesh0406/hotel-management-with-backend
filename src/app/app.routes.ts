@@ -9,6 +9,7 @@ import { StaffPortalComponent } from './pages/staff-portal/staff-portal.componen
 
 export const routes: Routes = [
   { path: '', component: LandingComponent, title: 'HM | Home' },
+  { path: 'welcome', redirectTo: '', pathMatch: 'full' },
   { path: 'register', component: RegisterComponent, title: 'HM | Register' },
   { path: 'login', component: LoginComponent, title: 'HM | Login' },
   { path: 'customer', component: CustomerPortalComponent, title: 'HM | Customer Portal' },

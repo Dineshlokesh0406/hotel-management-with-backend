@@ -4,6 +4,8 @@ import com.hm.backend.dto.ApiResponse;
 import com.hm.backend.dto.BookingDtos.BookingCreateRequest;
 import com.hm.backend.dto.BookingDtos.BookingResponse;
 import com.hm.backend.dto.BookingDtos.BookingUpdateRequest;
+import com.hm.backend.dto.CatalogDtos.CityOption;
+import com.hm.backend.dto.CatalogDtos.HotelOption;
 import com.hm.backend.dto.ComplaintDtos.ComplaintCreateRequest;
 import com.hm.backend.dto.ComplaintDtos.ComplaintResponse;
 import com.hm.backend.dto.ComplaintDtos.ComplaintUpdateRequest;
@@ -14,6 +16,7 @@ import com.hm.backend.dto.UserDtos.UserSummary;
 import com.hm.backend.exception.ApiException;
 import com.hm.backend.repository.BookingRepository;
 import com.hm.backend.repository.BookingRepository.BookingDetails;
+import com.hm.backend.repository.CatalogRepository;
 import com.hm.backend.repository.ComplaintRepository;
 import com.hm.backend.repository.RoomRepository;
 import com.hm.backend.repository.RoomRepository.RoomRecord;
@@ -30,13 +33,15 @@ import java.util.List;
 public class CustomerService {
 
     private final UserRepository userRepository;
+    private final CatalogRepository catalogRepository;
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
     private final ComplaintRepository complaintRepository;
 
-    public CustomerService(UserRepository userRepository, RoomRepository roomRepository,
+    public CustomerService(UserRepository userRepository, CatalogRepository catalogRepository, RoomRepository roomRepository,
                            BookingRepository bookingRepository, ComplaintRepository complaintRepository) {
         this.userRepository = userRepository;
+        this.catalogRepository = catalogRepository;
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
         this.complaintRepository = complaintRepository;
@@ -58,7 +63,30 @@ public class CustomerService {
         return new ApiResponse("Your profile has been updated successfully.");
     }
 
+    public List<CityOption> cities() {
+        return catalogRepository.findCities();
+    }
+
+    public List<HotelOption> hotels(String cityCode) {
+        return catalogRepository.findHotelsByCity(ValidationUtils.requireTrimmed(cityCode, "City"));
+    }
+
+    public List<RoomResponse> browseRooms(String checkInDate, String checkOutDate) {
+        if ((checkInDate == null || checkInDate.isBlank()) && (checkOutDate == null || checkOutDate.isBlank())) {
+            return roomRepository.findAllRooms();
+        }
+        if (checkInDate == null || checkInDate.isBlank() || checkOutDate == null || checkOutDate.isBlank()) {
+            throw new ApiException("Both check-in date and check-out date are required.");
+        }
+        LocalDate checkIn = LocalDate.parse(checkInDate.trim());
+        LocalDate checkOut = LocalDate.parse(checkOutDate.trim());
+        ValidationUtils.validateDateRange(checkIn, checkOut);
+        return roomRepository.findRoomsForDateRange(checkIn, checkOut);
+    }
+
     public List<RoomResponse> searchRooms(RoomSearchRequest request) {
+        String cityCode = ValidationUtils.requireTrimmed(request.cityCode(), "City");
+        String hotelCode = ValidationUtils.requireTrimmed(request.hotelCode(), "Hotel");
         LocalDate checkIn = LocalDate.parse(ValidationUtils.requireTrimmed(request.checkInDate(), "Check-in date"));
         LocalDate checkOut = LocalDate.parse(ValidationUtils.requireTrimmed(request.checkOutDate(), "Check-out date"));
         ValidationUtils.validateDateRange(checkIn, checkOut);
@@ -67,6 +95,8 @@ public class CustomerService {
             checkOut,
             ValidationUtils.requirePositiveGuests(request.adults()),
             request.children() == null ? 0 : Math.max(request.children(), 0),
+            cityCode,
+            hotelCode,
             ValidationUtils.requireTrimmed(request.roomType(), "Room type")
         );
     }

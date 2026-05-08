@@ -19,8 +19,25 @@ export interface AppUser {
   firstLogin: boolean;
 }
 
+export interface CityOption {
+  cityCode: string;
+  cityName: string;
+  stateName: string;
+}
+
+export interface HotelOption {
+  hotelCode: string;
+  hotelName: string;
+  cityCode: string;
+  cityName: string;
+}
+
 export interface Room {
   id: string;
+  cityCode: string;
+  cityName: string;
+  hotelCode: string;
+  hotelName: string;
   roomNumber: string;
   roomType: string;
   bedType: string;
@@ -40,9 +57,14 @@ export interface Booking {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  cityCode: string;
+  cityName: string;
+  hotelCode: string;
+  hotelName: string;
   roomId: string;
   roomNumber: string;
   roomType: string;
+  bookedOn: string;
   checkIn: string;
   checkOut: string;
   adults: number;
@@ -89,6 +111,8 @@ export interface Bill {
 }
 
 export interface RoomSearchCriteria {
+  cityCode: string;
+  hotelCode: string;
   checkIn: string;
   checkOut: string;
   adults: number;

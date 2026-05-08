@@ -3,7 +3,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MockHotelService } from '../../core/mock-hotel.service';
-import { Booking, Complaint, Room } from '../../core/models';
+import { AppUser, Booking, CityOption, Complaint, HotelOption, Room } from '../../core/models';
 import { afterDateValidator, futureOrTodayValidator } from '../../core/validators';
 
 @Component({
@@ -27,12 +27,17 @@ export class AdminPortalComponent {
   billSearch = '';
   selectedRoomId: string | null = null;
   selectedComplaintAssignee: Record<string, string> = {};
+  cities: CityOption[] = [];
+  roomHotels: HotelOption[] = [];
+  reservationHotels: HotelOption[] = [];
 
   readonly roomForm = this.fb.nonNullable.group({
+    cityCode: ['', Validators.required],
+    hotelCode: ['', Validators.required],
     roomNumber: [''],
-    roomType: ['Standard', Validators.required],
+    roomType: ['Deluxe', Validators.required],
     bedType: ['Queen', Validators.required],
-    price: [3000, [Validators.required, Validators.min(1)]],
+    price: [4500, [Validators.required, Validators.min(1)]],
     amenities: ['WiFi, TV'],
     available: [true, Validators.required],
     maxAdults: [2, [Validators.required, Validators.min(1), Validators.max(10)]],
@@ -46,10 +51,12 @@ export class AdminPortalComponent {
     customerName: ['Aarav Sharma', Validators.required],
     contactEmail: ['aarav@example.com', [Validators.required, Validators.email]],
     contactPhone: ['+91 9876543210', Validators.required],
+    cityCode: ['', Validators.required],
+    hotelCode: ['', Validators.required],
     checkIn: ['', [Validators.required, futureOrTodayValidator()]],
     checkOut: ['', [Validators.required, afterDateValidator('checkIn')]],
     guests: [2, [Validators.required, Validators.min(1), Validators.max(10)]],
-    roomType: ['Standard', Validators.required],
+    roomType: ['Deluxe', Validators.required],
     paymentMethod: ['Cash', Validators.required],
     depositAmount: [0, [Validators.required, Validators.min(0)]],
     specialRequests: ['']
@@ -116,6 +123,10 @@ export class AdminPortalComponent {
     return this.hotel.complaints();
   }
 
+  get staffUsers(): AppUser[] {
+    return this.hotel.users().filter((user) => user.role === 'staff' && user.status === 'Active');
+  }
+
   get totalBookings(): number {
     return this.hotel.bookings().length;
   }
@@ -132,10 +143,13 @@ export class AdminPortalComponent {
     this.activeSection = section;
   }
 
-  editRoom(room: Room): void {
+  async editRoom(room: Room): Promise<void> {
     this.selectedRoomId = room.id;
+    this.roomHotels = await this.hotel.getAdminHotels(room.cityCode);
     this.roomForm.reset({
       roomNumber: room.roomNumber,
+      cityCode: room.cityCode,
+      hotelCode: room.hotelCode,
       roomType: room.roomType,
       bedType: room.bedType,
       price: room.price,
@@ -157,6 +171,8 @@ export class AdminPortalComponent {
     try {
       await this.hotel.saveRoom({
         id: this.selectedRoomId ?? undefined,
+        cityCode: raw.cityCode,
+        hotelCode: raw.hotelCode,
         roomNumber: raw.roomNumber,
         roomType: raw.roomType,
         bedType: raw.bedType,
@@ -165,7 +181,7 @@ export class AdminPortalComponent {
         available: raw.available,
         maxAdults: raw.maxAdults,
         maxChildren: raw.maxChildren,
-        size: raw.roomType === 'Suite' || raw.roomType === 'Supreme' ? 460 : 300,
+        size: raw.roomType === 'Luxury' ? 460 : 320,
         status: raw.status as 'Available' | 'Occupied' | 'Under Maintenance',
         description: raw.description
       });
@@ -174,10 +190,12 @@ export class AdminPortalComponent {
         : 'Room added successfully.';
       this.selectedRoomId = null;
       this.roomForm.reset({
+        cityCode: '',
+        hotelCode: '',
         roomNumber: '',
-        roomType: 'Standard',
+        roomType: 'Deluxe',
         bedType: 'Queen',
-        price: 3000,
+        price: 4500,
         amenities: 'WiFi, TV',
         available: true,
         maxAdults: 2,
@@ -223,9 +241,10 @@ export class AdminPortalComponent {
   }
 
   async updateComplaint(complaintId: string, status: string): Promise<void> {
+    const complaint = this.complaints.find((item) => item.complaintId === complaintId);
     await this.hotel.updateComplaint(complaintId, {
       status: status as Complaint['status'],
-      assignedTo: this.selectedComplaintAssignee[complaintId] || 'Support Staff'
+      assignedTo: this.selectedComplaintAssignee[complaintId] || complaint?.assignedTo || ''
     });
   }
 
@@ -234,8 +253,21 @@ export class AdminPortalComponent {
     this.router.navigate(['/login']);
   }
 
+  async onRoomCityChange(): Promise<void> {
+    const cityCode = this.roomForm.controls.cityCode.value;
+    this.roomForm.controls.hotelCode.setValue('');
+    this.roomHotels = cityCode ? await this.hotel.getAdminHotels(cityCode) : [];
+  }
+
+  async onReservationCityChange(): Promise<void> {
+    const cityCode = this.reservationForm.controls.cityCode.value;
+    this.reservationForm.controls.hotelCode.setValue('');
+    this.reservationHotels = cityCode ? await this.hotel.getAdminHotels(cityCode) : [];
+  }
+
   private async initialize(): Promise<void> {
     try {
+      this.cities = await this.hotel.getAdminCities();
       await this.hotel.loadAdminData();
     } catch {
       this.router.navigate(['/login']);

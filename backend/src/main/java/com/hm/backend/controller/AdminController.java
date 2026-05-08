@@ -5,6 +5,8 @@ import com.hm.backend.dto.BillDtos.BillCreateRequest;
 import com.hm.backend.dto.BillDtos.BillResponse;
 import com.hm.backend.dto.BookingDtos.BookingCreateRequest;
 import com.hm.backend.dto.BookingDtos.BookingResponse;
+import com.hm.backend.dto.CatalogDtos.CityOption;
+import com.hm.backend.dto.CatalogDtos.HotelOption;
 import com.hm.backend.dto.ComplaintDtos.ComplaintResponse;
 import com.hm.backend.dto.ComplaintDtos.ComplaintUpdateRequest;
 import com.hm.backend.dto.DashboardDtos.AdminDashboardResponse;
@@ -35,6 +37,16 @@ public class AdminController {
     @GetMapping("/rooms")
     public List<RoomResponse> rooms() {
         return adminService.rooms();
+    }
+
+    @GetMapping("/cities")
+    public List<CityOption> cities() {
+        return adminService.cities();
+    }
+
+    @GetMapping("/hotels/{cityCode}")
+    public List<HotelOption> hotels(@PathVariable String cityCode) {
+        return adminService.hotels(cityCode);
     }
 
     @PostMapping("/rooms")

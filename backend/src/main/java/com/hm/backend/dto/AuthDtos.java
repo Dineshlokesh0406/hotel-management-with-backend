@@ -17,7 +17,7 @@ public final class AuthDtos {
     ) {
     }
 
-    public record LoginRequest(String usernameOrEmail, String password) {
+    public record LoginRequest(String role, String usernameOrEmail, String password) {
     }
 
     public record AuthResponse(
